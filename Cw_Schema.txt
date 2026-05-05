@@ -1,0 +1,610 @@
+DROP DATABASE IF EXISTS royalreads;
+-- CREATE DATABASE royalreads;
+
+-- Create a schema for the coursework as CW2026_your_id
+SET SEARCH_PATH TO CW2026_your_id,public;
+
+-- TEST DATA
+
+-- EMPTY YOUR TABLES
+
+DELETE FROM orderline;
+DELETE FROM ShopOrder;
+DELETE from SalesRep;
+DELETE FROM Book;
+DELETE FROM Shop;
+DELETE FROM Publisher;
+DELETE FROM Category;
+
+
+
+-- CATEGORY
+
+
+DROP TABLE IF EXISTS Shop;
+DROP TABLE IF EXISTS Book;
+DROP TABLE IF EXISTS Publisher;
+DROP TABLE IF EXISTS Category;
+DROP TABLE IF EXISTS ShopOrder;
+DROP TABLE IF EXISTS SalesRep;
+DROP TABLE IF EXISTS Orderline;
+
+
+
+
+CREATE TABLE Category (
+  CategoryID INTEGER PRIMARY KEY,
+  Name VARCHAR(50) NOT NULL,
+  CategoryType VARCHAR(20) NOT NULL 
+ CHECK (CategoryType = 'Non-fiction' OR CategoryType = 'fiction')
+);
+
+CREATE TABLE SalesRep (
+  SalesRepID INTEGER PRIMARY KEY,
+  Name VARCHAR(50) NOT NULL
+);
+
+
+CREATE TABLE Shop (
+  ShopID INTEGER PRIMARY KEY,
+  Name VARCHAR(50) NOT NULL
+);
+
+
+CREATE TABLE Publisher (
+  PublisherID INTEGER PRIMARY KEY,
+  Name VARCHAR(50) NOT NULL
+);
+
+
+CREATE TABLE Book (
+  BookID INTEGER PRIMARY KEY,
+  Title VARCHAR(50) NOT NULL,
+  Price DECIMAL(10, 2) NOT NULL,
+  CategoryID INTEGER NOT NULL,
+  PublisherID INTEGER NOT NULL,
+  CONSTRAINT PublisherID FOREIGN KEY (PublisherID) REFERENCES Publisher (PublisherID),
+  CONSTRAINT CategoryID FOREIGN KEY (CategoryID) REFERENCES Category (CategoryID)
+);
+
+
+CREATE TABLE ShopOrder (
+  ShopOrderID INTEGER PRIMARY KEY,
+  OrderDate DATE NOT NULL,
+  ShopID INTEGER NOT NULL,
+  SalesRepID INTEGER NOT NULL,
+  Status VARCHAR(20) DEFAULT 'Open',
+  CHECK (Status ='Open' OR Status='Dispatched'),
+
+  CONSTRAINT ding FOREIGN KEY (SalesRepID) REFERENCES SalesRep (SalesRepID)
+  CONSTRAINT ding FOREIGN KEY (ShopID) REFERENCES Shop (ShopID)
+
+);
+
+
+CREATE OR REPLACE FUNCTION dispatch_prevent()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF (OLD.Status = 'Dispatched') THEN
+        RAISE EXCEPTION 'Order is Dispatched, cannot be altered or changed.';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+
+CREATE TRIGGER prevent_dispatch_update
+BEFORE UPDATE ON ShopOrder
+FOR EACH ROW
+EXECUTE FUNCTION dispatch_prevent();
+
+
+CREATE TABLE Orderline (
+  ShopOrderID INTEGER,
+  BookID INTEGER NOT NULL,
+  Quantity INTEGER NOT NULL,
+  UnitSellingPrice DECIMAL(10, 2) NOT NULL,
+  PRIMARY KEY (ShopOrderID,BookID)
+);
+
+
+
+--INSERTTTS!!!!!
+
+
+INSERT INTO Category (CategoryID, Name, CategoryType) VALUES (1, 'Computing - General', 'Non-fiction');
+
+INSERT INTO Category (CategoryID, Name, CategoryType) VALUES (2, 'Computing - Databases', 'Non-fiction');
+
+INSERT INTO Category (CategoryID, Name, CategoryType) VALUES (3, 'Computing - Programming', 'Non-fiction');
+
+INSERT INTO Category (CategoryID, Name, CategoryType) VALUES (4, 'Science Fiction', 'fiction');
+
+INSERT INTO Category (CategoryID, Name, CategoryType) VALUES (5, 'Crime', 'fiction');
+
+INSERT INTO Category (CategoryID, Name, CategoryType) VALUES (6, 'Fiction - General', 'fiction');
+
+INSERT INTO Category (CategoryID, Name, CategoryType) VALUES (7, 'Biography', 'Non-fiction');
+
+
+
+--PUBLISHER
+
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (1, 'Addison Wesley');
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (2, 'Thompson');
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (3, 'Palgrave');
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (4, 'Microsoft Press');
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (5, 'Prentice Hall');
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (6, 'O Reilly');
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (7, 'Doubleday');
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (8, 'Oxford');
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (9, 'Bantam');
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (10, 'Orion');
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (11, 'Vintage');
+
+INSERT INTO Publisher (PublisherID, Name) VALUES (12, 'Picador');
+
+--SHOP
+
+
+INSERT INTO Shop (ShopID, Name) VALUES (1, 'Waterstones, UEA');
+
+INSERT INTO Shop (ShopID, Name) VALUES (2, 'Ottakers, Norwich');
+
+INSERT INTO Shop (ShopID, Name) VALUES (3, 'Waterstones, Norwich');
+
+INSERT INTO Shop (ShopID, Name) VALUES (4, 'Jarrolds, Norwich');
+
+--SALES REP
+
+
+INSERT INTO SalesRep (SalesRepID, Name) VALUES (1, 'John Smith');
+
+INSERT INTO SalesRep (SalesRepID, Name) VALUES (2, 'Marie Johnson');
+
+INSERT INTO SalesRep (SalesRepID, Name) VALUES (3, 'Rob Wilson');
+
+INSERT INTO SalesRep (SalesRepID, Name) VALUES (4, 'Mark Davies');
+
+INSERT INTO SalesRep (SalesRepID, Name) VALUES (5, 'Sarah Moore');
+
+--BOOK
+
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (1, 'ASP.NET Programming', 34.99, 3, 4);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (2, 'C# for Beginners', 19.99, 3, 4);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (3, 'Database Systems', 41.99, 2, 1);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES	(4, 'Relational Database Principles', 21.99, 2, 1);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES	(5, 'Database Programming with JDBC and Java', 23.95, 2, 6);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES	(6, 'Computer Networks and Internets', 29.99, 1, 5);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES	(7, 'Internet and World Wide Web: How to Program', 29.99, 3, 5);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES	(8, 'Core Servlets and JavaServer Pages', 34.95, 3, 5);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (9, 'C How To Program', 22.99, 3, 5);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (10, 'C# Essentials', 16.99, 3, 6);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (11, 'Designing & Implementation Databses in SQL Server', 34.99, 2, 4);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (12, 'A Hat Full of Sky', 9.99, 4, 7);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (13, 'The Swords of Night and Day', 17.99, 4, 9);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (14, 'No Second Chance', 6.99, 6, 10);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (15, 'Lost Light', 6.99, 6, 10);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (16, 'Touching the Void', 7.99, 7, 11);
+
+INSERT INTO Book (BookID, Title, Price, CategoryID, PublisherID) VALUES (17, 'Lucky', 17.99, 7, 12);
+
+--SHOP ORDERS
+
+
+-- WATERSTONES UEA
+
+INSERT INTO ShopOrder (ShopOrderID, OrderDate, ShopID, SalesRepID) VALUES (1, '2026-01-03', 1, 2);
+
+INSERT INTO ShopOrder (ShopOrderID, OrderDate, ShopID, SalesRepID) VALUES (2, '2026-02-15', 1, 2);
+
+INSERT INTO ShopOrder (ShopOrderID, OrderDate, ShopID, SalesRepID) VALUES (3, '2026-03-07', 1, 2);
+
+-- WATERSTONES NORWICH
+
+INSERT INTO ShopOrder (ShopOrderID, OrderDate, ShopID, SalesRepID) VALUES (4, '2026-01-04', 3, 2);
+
+INSERT INTO ShopOrder (ShopOrderID, OrderDate, ShopID, SalesRepID) VALUES (5, '2026-02-18', 3, 2);
+
+INSERT INTO ShopOrder (ShopOrderID, OrderDate, ShopID, SalesRepID) VALUES (6, '2026-03-09', 3, 2);
+
+-- JARROLDS NORWICH
+
+INSERT INTO ShopOrder (ShopOrderID, OrderDate, ShopID, SalesRepID) VALUES (7, '2026-01-29', 4, 4);
+
+INSERT INTO ShopOrder (ShopOrderID, OrderDate, ShopID, SalesRepID) VALUES (8, '2026-02-25', 4, 4);
+	
+-- OTTAKERS, NORWICH
+INSERT INTO ShopOrder (ShopOrderID, OrderDate, ShopID, SalesRepID) VALUES (100, '2026-03-10', 2, 5);
+
+--ORDERLINES
+
+
+--ORDER 1 (Waterstones UEA, Marie Johnson)
+
+-- Database Systems
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (1, 3, 20, 38.99);	
+
+-- DB Prog with JDBC
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (1, 5, 10, 21.95);	
+
+-- SQL Server
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (1, 11, 3, 34.99);	
+
+-- Rel DB Princ (21.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (1, 4, 15, 19.99);	
+
+
+--ORDER 2 (Waterstones UEA, Marie Johnson)
+
+-- Database Systems
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (2, 3, 10, 41.99);	
+
+-- Rel DB Princ  (21.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (2, 4, 5, 21.99);	
+
+-- Internet and WWW
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (2, 7, 10, 29.99);	
+
+
+--ORDER 3 (Waterstones UEA, Marie Johnson )
+
+-- Database Systems
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (3, 3, 5, 41.99);	
+
+-- Rel DB Princ  (21.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (3, 4, 2, 21.99);	
+
+-- Internet and WWW
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (3, 7, 20, 25.99);	
+
+-- Core Servlets
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (3, 8, 10, 32.95);	
+
+-- C How To
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (3, 9, 3, 22.99);	
+
+
+--ORDER 4 (Waterstones Norwich, Marie Johnson)
+
+-- Database Systems
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (4, 3, 5, 41.99);	
+
+-- DB Prog with JDBC
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (4, 5, 2, 21.95);	
+
+-- SQL Server
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (4, 11, 1, 34.99);	
+
+-- Rel DB Princ
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (4, 4, 5, 21.99);	
+
+-- Hat Full of Sky (9.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (4, 12, 20, 7.99);	
+
+-- Swords (17.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (4, 13, 4, 17.99);	
+
+
+--ORDER 5 (Water stones Norwich, Marie Johnson)
+
+-- Database Systems
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (5, 3, 2, 41.99);	
+
+-- Rel DB Princ
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (5, 4, 1, 21.99);	
+
+-- Internet and WWW
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (5, 7, 5, 29.99);	
+
+-- Hat Full of Sky (9.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (5, 12, 10, 9.99);	
+
+-- Swords (17.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (5, 13, 2, 17.99);	
+
+
+--ORDER 6 (Waterstones Norwich, Marie Johnson )
+
+-- Database Systems
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (6, 3, 2, 41.99);	
+
+-- Internet and WWW
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (6, 7, 1, 15.99);	
+
+-- Core Servlets
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (6, 8, 3, 32.95);	
+
+-- C How To
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (6, 9, 1, 22.99);	
+
+-- Hat Full of Sky (9.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (6, 12, 10, 9.99);	
+
+-- Swords (17.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (6, 13, 2, 17.99);	
+
+
+--ORDER 7 (Jarrolds Norwich, Mark Davies)
+
+-- ASP.NET (34.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (7, 1, 2, 34.99);	
+
+-- C# Essentials (16.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (7, 10, 3, 16.99);	
+
+-- Database Systems
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (7, 3, 2, 41.99);	
+
+-- Hat Full of Sky (9.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (7, 12, 10, 9.99);	
+
+-- Swords (17.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (7, 13, 2, 17.99);	
+
+-- No Second Chance (6.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (7, 14, 10, 5.99);	
+
+-- Lucky (7.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (7, 17, 8, 7.99);	
+
+
+--ORDER 8 (Jarrolds Norwich, Mark Davies)
+
+-- ASP.NET (34.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (8, 1, 1, 34.99);	
+
+-- C# Essentials (16.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (8, 10, 1, 16.99);	
+
+-- Database Systems
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (8, 3, 1, 41.99);	
+
+-- Hat Full of Sky (9.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (8, 12, 5, 9.99);	
+
+-- Swords (17.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (8, 13, 1, 17.99);	
+
+-- No Second Chance (6.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (8, 14, 3, 5.99);	
+
+-- Lost Light (6.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (8, 15, 20, 5.99);	
+
+-- Touching the Void (7.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (8, 16, 15, 6.99);	
+
+-- Lucky (7.99)
+
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (8, 17, 3, 7.99);
+
+--ORDER 9 (Ottakers Norwich, Sarah Moore)
+INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (100, 1, 300, 34.99);
+
+
+--  TO CHECK DATA ENTERED CORRECTLY
+
+Select 'Book'as CNAME, count(*) from Book-- returns 17
+UNION
+Select 'Category' as CNAME, count(*) from Category-- returns 7
+UNION
+select 'Orderline'as CNAME, count(*)from OrderLine -- returns 46
+UNION
+Select 'SalesRep'as CNAME, count(*) from SalesRep -- returns 5
+UNION
+select 'Shop'as CNAME, count(*) from Shop --returns 4
+UNION 
+select 'ShopOrder'as CNAME, count(*)from ShopOrder -- returns 9
+
+order by CNAME;
+
+select * from ShopOrder;
+
+
+
+-- query 1
+-- INSERT INTO Category
+-- VALUES('26','john','fiction');
+
+
+
+
+-- --query 2 
+DELETE FROM Category WHERE categoryid = '90';
+
+-- query 3 
+SELECT CategoryID,COUNT(Title),ROUND(AVG(Price),2)
+FROM Book
+GROUP BY CategoryID;
+
+SELECT 'total'  as Total ,COUNT(Title), ROUND(AVG(Price),2) FROM Book;
+
+
+--query 4 
+SELECT 
+EXTRACT(YEAR FROM ShopOrder.OrderDate) AS year,
+EXTRACT(MONTH FROM ShopOrder.OrderDate) AS month,
+COUNT(ShopOrder.ShopOrderID) AS total_orders,
+Book.BookID,
+Book.Title,  
+SUM(Orderline.Quantity) AS total,
+SUM(Orderline.Quantity * Orderline.UnitSellingPrice) AS Total_sale,
+SUM(Book.Price * Orderline.Quantity) AS Retail_price
+FROM Book
+INNER JOIN Publisher ON Publisher.PublisherID=Book.PublisherID
+INNER JOIN Orderline ON Orderline.BookID=Book.BookID
+INNER JOIN ShopOrder ON shoporder.shoporderid=Orderline.ShopOrderID
+WHERE Publisher.Name='Addison Wesley' 
+GROUP BY 
+EXTRACT(YEAR FROM ShopOrder.OrderDate),
+EXTRACT(MONTH FROM ShopOrder.OrderDate),
+Book.BookID,
+Book.Title
+ORDER BY year,month,Book.BookID;
+
+
+-- query 5
+SELECT 
+ShopOrder.OrderDate,
+ShopOrder.ShopOrderID,
+Book.Price,
+Orderline.UnitSellingPrice,
+Orderline.Quantity,
+SUM(Orderline.UnitSellingPrice * Orderline.Quantity) AS order_value,
+Shop.Name
+FROM Orderline
+INNER JOIN ShopOrder ON ShopOrder.ShopOrderID=Orderline.ShopOrderID
+INNER JOIN Book ON Book.BookID=Orderline.BookID
+INNER JOIN Shop ON Shop.ShopID=ShopOrder.ShopID
+WHERE Book.BookID='3'
+GROUP BY
+ShopOrder.OrderDate,
+ShopOrder.ShopOrderID,
+Book.Price,
+Orderline.UnitSellingPrice,
+Orderline.Quantity,
+Shop.Name;
+
+
+
+SELECT 
+'total' AS total,
+SUM(Orderline.Quantity) AS total_copies,
+SUM(Orderline.UnitSellingPrice * Orderline.Quantity) AS total_sale_value
+FROM Orderline
+INNER JOIN Book ON Book.BookID = Orderline.BookID
+WHERE Book.BookID = '3';
+
+
+--query 6
+
+SELECT 
+SalesRep.Name,SalesRep.SalesRepID,
+COALESCE(SUM(Orderline.Quantity * Orderline.UnitSellingPrice)) AS total_value,
+COALESCE(SUM(Orderline.Quantity)) AS total_count
+FROM SalesRep
+LEFT JOIN ShopOrder ON ShopOrder.SalesRepID=SalesRep.SalesRepID  
+LEFT JOIN Orderline ON Orderline.ShopOrderID=ShopOrder.ShopOrderID AND ShopOrder.OrderDate BETWEEN '2023-1-1' AND '2027-12-31'
+GROUP BY SalesRep.Name,SalesRep.SalesRepID
+ORDER BY total_value DESC NULLS LAST;
+
+
+
+--query 7
+SELECT 
+Book.BookID,
+Book.Title,
+Book.Price,
+Book.PublisherID,
+ROUND((Book.Price * (1-7/100.0 )),2) AS discounted_price
+FROM Book
+WHERE Book.CategoryID = '6';
+
+
+
+--query 8 
+-- INSERT INTO OrderLine (ShopOrderID, BookID, Quantity, UnitSellingPrice) VALUES (5, 16, 20, 25.99);	
+
+
+--query 9
+-- UPDATE ShopOrder
+-- SET status= 'Dispatched' 
+-- WHERE ShopOrderID='6'
+
+-- SELECT * FROM ShopOrder WHERE ShopOrderID='4'
+
+
+--query 10
+
+SELECT * FROM Category;
+
+SELECT * FROM Shop;
+
+
+
+
+
+Select 'Book'as CNAME, count(*) from Book
+UNION
+Select 'Category' as CNAME, count(*) from Category
+UNION
+select 'Orderline'as CNAME, count(*)from OrderLine
+UNION
+Select 'SalesRep'as CNAME, count(*) from SalesRep
+UNION
+select 'Shop'as CNAME, count(*) from Shop
+UNION
+select 'ShopOrder'as CNAME, count(*)from ShopOrder
+order by CNAME;
